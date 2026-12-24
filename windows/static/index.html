@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HABIT PULSE — PC Activity & Habit Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- TOP GAME HUD -->
+    <header class="hud-header">
+      <div class="brand-cluster">
+        <div class="brand-emblem">
+          <span class="emblem-core"></span>
+        </div>
+        <div>
+          <h1 class="brand-title">HABIT PULSE</h1>
+          <p class="brand-sub">WINDOWS ACTIVITY &amp; HABIT ENGINE</p>
+        </div>
+      </div>
+
+      <div class="player-hud">
+        <div class="level-badge">
+          <span class="level-label">LVL</span>
+          <span class="level-value" id="player-level">1</span>
+        </div>
+        <div class="xp-block">
+          <div class="xp-row">
+            <span class="xp-title">TOTAL FOCUS XP</span>
+            <span class="xp-numbers" id="player-xp-text">0 / 1,000 XP</span>
+          </div>
+          <div class="xp-track">
+            <div class="xp-fill" id="player-xp-fill" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <div class="control-pill" title="Tự động kết thúc session khi không thao tác chuột/phím">
+          <span class="control-label">IDLE AUTO-END</span>
+          <select id="idle-select" class="hud-select">
+            <option value="30">30s (Test)</option>
+            <option value="60">1 min</option>
+            <option value="180" selected>3 min</option>
+            <option value="300">5 min</option>
+            <option value="600">10 min</option>
+          </select>
+        </div>
+
+        <button id="sync-btn" class="hud-pill-btn" title="Kết nối & đồng bộ điện thoại Android / thiết bị khác">
+          <span>📱 SYNC</span>
+        </button>
+
+        <button id="startup-toggle" class="hud-pill-btn" title="Tự bật Habit Pulse chạy ngầm khi khởi động Windows">
+          <span class="pill-dot" id="startup-dot"></span>
+          <span>AUTO-START</span>
+        </button>
+
+        <button id="update-btn" class="hud-pill-btn" title="Kiểm tra phiên bản & cập nhật tự động">
+          <span id="update-btn-text">v1.0.0</span>
+        </button>
+
+        <button id="sound-toggle" class="icon-btn" title="Bật/tắt âm thanh game">
+          <span id="sound-icon">🔊</span>
+        </button>
+
+        <button id="btn-new-habit" class="primary-btn">
+          <span class="btn-plus">+</span> NEW HABIT
+        </button>
+      </div>
+    </header>
+
+    <!-- UPDATE AVAILABLE BANNER -->
+    <div id="update-banner" class="update-banner hidden">
+      <div class="update-banner-left">
+        <span class="update-badge-gold">⬆ UPDATE AVAILABLE</span>
+        <span id="update-banner-text">Phiên bản mới đã sẵn sàng cài đặt</span>
+      </div>
+      <div class="update-banner-actions">
+        <button id="banner-open-update" class="primary-btn">XEM &amp; XÁC NHẬN CẬP NHẬT</button>
+      </div>
+    </div>
+
+    <!-- MULTI-DEVICE SWITCHER BAR -->
+    <section class="device-bar" id="device-bar">
+      <div class="device-pills" id="device-pills">
+        <!-- Rendered dynamically -->
+      </div>
+      <button type="button" id="device-bar-sync-btn" class="ghost-btn-sm">
+        + KẾT NỐI ANDROID / THIẾT BỊ KHÁC
+      </button>
+    </section>
+
+    <!-- LIVE RADAR HERO -->
+    <section class="live-radar" id="live-radar">
+      <div class="radar-left">
+        <div class="status-chip" id="live-status-chip">
+          <span class="pulse-dot"></span>
+          <span id="live-status-text">CONNECTING</span>
+        </div>
+        <div class="radar-app-info">
+          <div class="radar-app-row">
+            <h2 class="radar-app-name" id="live-app-name">Waiting for window...</h2>
+            <span class="habit-engaged-pill hidden" id="habit-engaged-pill">
+              ⚡ HABIT TIMER ACTIVE
+            </span>
+          </div>
+          <p class="radar-window-title" id="live-window-title">Move mouse or focus any app on Windows</p>
+        </div>
+      </div>
+
+      <div class="radar-right">
+        <div class="radar-metric">
+          <span class="metric-label">CURRENT SESSION</span>
+          <span class="metric-value timer-digits" id="live-session-timer">00:00:00</span>
+        </div>
+        <div class="radar-divider"></div>
+        <div class="radar-metric">
+          <span class="metric-label">TODAY ON PC</span>
+          <span class="metric-value timer-digits" id="today-total-timer">00:00:00</span>
+        </div>
+        <div class="radar-divider"></div>
+        <div class="radar-metric idle-metric">
+          <div class="idle-header">
+            <span class="metric-label">IDLE GUARD</span>
+            <span class="idle-counter timer-digits" id="idle-counter-text">0s / 180s</span>
+          </div>
+          <div class="idle-bar-track">
+            <div class="idle-bar-fill" id="idle-bar-fill" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="radar-energy-strip">
+        <div class="radar-energy-bar" id="radar-energy-bar"></div>
+      </div>
+    </section>
+
+    <!-- HABIT QUESTS SECTION -->
+    <section class="section-block">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">HABIT QUESTS <span class="count-badge" id="habits-count">0</span></h2>
+          <p class="section-desc">14 ngày đầu chỉ cần <strong>2 phút cơ bản</strong> để hoàn thành ô. Qua <strong>ô số 14 ★</strong> tự nâng lên mốc mục tiêu 30 phút.</p>
+        </div>
+        <div class="legend-row">
+          <span class="legend-item"><i class="sq-sample sq-done"></i> Xong cơ bản</span>
+          <span class="legend-item"><i class="sq-sample sq-max">✦</i> Đạt MAX (30m)</span>
+          <span class="legend-item"><i class="sq-sample sq-m14">★</i> Mốc ngày 14</span>
+        </div>
+      </div>
+
+      <div id="habits-grid" class="habits-grid">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- LOWER SPLIT: APP USAGE & SESSION LOG -->
+    <section class="lower-grid">
+      <!-- APP USAGE BREAKDOWN -->
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title" id="usage-panel-title">APP USAGE TODAY</h3>
+            <p class="panel-sub">Xem theo tất cả thiết bị hoặc lọc từng thiết bị ở thanh phía trên</p>
+          </div>
+          <span class="panel-chip" id="usage-date-chip">TODAY</span>
+        </div>
+        <div id="usage-list" class="usage-list">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- SESSION TIMELINE LOG -->
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title">SESSION LOG (OPEN / CLOSE)</h3>
+            <p class="panel-sub">Tự động chốt khi đóng app, Idle hoặc PC Sleep</p>
+          </div>
+          <div class="session-filters">
+            <div class="seg-tabs" id="session-tabs">
+              <button type="button" class="seg-tab active" data-tab="habit">HABITS</button>
+              <button type="button" class="seg-tab" data-tab="window">ALL PC</button>
+            </div>
+            <input type="date" id="session-date-filter" class="hud-input-sm" />
+            <select id="session-app-filter" class="hud-input-sm">
+              <option value="">All Apps</option>
+            </select>
+          </div>
+        </div>
+        <div id="session-list" class="session-list">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL: CREATE / EDIT HABIT -->
+  <div id="habit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-title">CREATE NEW HABIT QUEST</h3>
+          <p class="modal-sub">Gắn 1 ứng dụng Windows — mở app lên là tự chạy timer &amp; tích lũy ô 30 ngày</p>
+        </div>
+        <button id="modal-close" class="icon-btn">✕</button>
+      </div>
+
+      <form id="habit-form" class="modal-form">
+        <input type="hidden" id="habit-id" />
+
+        <div class="form-group">
+          <label>CHỌN NHANH APP ĐANG MỞ HOẶC ĐÃ DÙNG TRÊN PC</label>
+          <div id="app-picker-chips" class="app-picker-chips">
+            <span class="picker-loading">Đang quét app trên Windows...</span>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="habit-name">TÊN HABIT</label>
+            <input type="text" id="habit-name" placeholder="VD: Làm nhạc FL Studio" required />
+          </div>
+          <div class="form-group">
+            <label for="habit-process">TÊN FILE .EXE (PROCESS)</label>
+            <input type="text" id="habit-process" placeholder="VD: FL64.exe" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="habit-exe-path">ĐƯỜNG DẪN FILE .EXE (ĐỂ BẤM LAUNCH TỰ MỞ APP)</label>
+          <input type="text" id="habit-exe-path" placeholder="Tự động điền khi chọn app ở trên (tùy chọn)" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="habit-basic-goal">MỐC CƠ BẢN 14 NGÀY ĐẦU (PHÚT)</label>
+            <input type="number" id="habit-basic-goal" min="1" max="120" value="2" required />
+          </div>
+          <div class="form-group">
+            <label for="habit-goal">MỐC MỤC TIÊU / NGÀY 15–30 (PHÚT)</label>
+            <input type="number" id="habit-goal" min="1" max="720" value="30" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="habit-start-date">NGÀY BẮT ĐẦU CHU KỲ 30 NGÀY</label>
+          <input type="date" id="habit-start-date" required />
+        </div>
+
+        <div class="form-group">
+          <label for="habit-track-mode">CHẾ ĐỘ ĐẾM GIỜ</label>
+          <select id="habit-track-mode" class="modal-select">
+            <option value="open">App đang mở trên Windows (Khuyên dùng — mở app là chạy luôn, tự dừng khi tắt app / Idle / Sleep)</option>
+            <option value="focus">Chỉ khi đang focus cửa sổ đó (Dừng ngay khi chuyển sang cửa sổ khác)</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>BIỂU TƯỢNG</label>
+            <div class="icon-picker" id="icon-picker">
+              <button type="button" class="pick-item active" data-icon="🎵">🎵</button>
+              <button type="button" class="pick-item" data-icon="⚡">⚡</button>
+              <button type="button" class="pick-item" data-icon="💻">💻</button>
+              <button type="button" class="pick-item" data-icon="🎨">🎨</button>
+              <button type="button" class="pick-item" data-icon="📚">📚</button>
+              <button type="button" class="pick-item" data-icon="🎬">🎬</button>
+              <button type="button" class="pick-item" data-icon="🧠">🧠</button>
+              <button type="button" class="pick-item" data-icon="🔥">🔥</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>MÀU NEON</label>
+            <div class="color-picker" id="color-picker">
+              <button type="button" class="color-swatch active" data-color="#10F5A0" style="--sw:#10F5A0"></button>
+              <button type="button" class="color-swatch" data-color="#00E5FF" style="--sw:#00E5FF"></button>
+              <button type="button" class="color-swatch" data-color="#A855F7" style="--sw:#A855F7"></button>
+              <button type="button" class="color-swatch" data-color="#FF5E7E" style="--sw:#FF5E7E"></button>
+              <button type="button" class="color-swatch" data-color="#FFB800" style="--sw:#FFB800"></button>
+              <button type="button" class="color-swatch" data-color="#3B82F6" style="--sw:#3B82F6"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="modal-cancel" class="ghost-btn">HỦY</button>
+          <button type="submit" class="primary-btn" id="modal-submit">LƯU HABIT QUEST</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: AUTO UPDATE & SYSTEM -->
+  <div id="update-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3>SOFTWARE UPDATE &amp; SYSTEM</h3>
+          <p class="modal-sub">Kiểm tra phiên bản mới — chỉ tiến hành cập nhật sau khi bạn ấn xác nhận</p>
+        </div>
+        <button id="update-modal-close" class="icon-btn">✕</button>
+      </div>
+
+      <div class="modal-form">
+        <div class="update-ver-row">
+          <div class="ver-box">
+            <span class="metric-label">CURRENT VERSION</span>
+            <strong id="upd-current-ver" class="timer-digits">v1.0.0</strong>
+          </div>
+          <div class="ver-arrow">→</div>
+          <div class="ver-box">
+            <span class="metric-label">LATEST VERSION</span>
+            <strong id="upd-latest-ver" class="timer-digits">—</strong>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="update-feed-input">NGUỒN CẬP NHẬT (GITHUB REPO `user/repo` HOẶC URL `manifest.json`)</label>
+          <div class="feed-input-row">
+            <input type="text" id="update-feed-input" placeholder="VD: username/habit-pulse hoặc https://.../manifest.json" />
+            <button type="button" id="btn-check-update" class="ghost-btn">KIỂM TRA</button>
+          </div>
+        </div>
+
+        <div id="update-status-box" class="update-status-box">
+          <p id="update-status-msg">Nhập nguồn cập nhật rồi bấm <strong>KIỂM TRA</strong> để kiểm tra phiên bản mới.</p>
+          <pre id="update-notes-box" class="update-notes hidden"></pre>
+        </div>
+
+        <div id="update-progress-wrap" class="update-progress-wrap hidden">
+          <div class="xp-row">
+            <span id="update-progress-label" class="xp-title">ĐANG TẢI BẢN CẬP NHẬT...</span>
+            <span id="update-progress-pct" class="xp-numbers">0%</span>
+          </div>
+          <div class="game-bar-track">
+            <div id="update-progress-fill" class="game-bar-fill is-bonus" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="update-data-note">
+          Dữ liệu habit &amp; lịch sử được lưu riêng tại <code id="sys-data-dir">%LOCALAPPDATA%\HabitPulse</code> nên sẽ được giữ nguyên 100% khi cập nhật.
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="update-modal-later" class="ghost-btn">ĐÓNG</button>
+          <button type="button" id="btn-confirm-update" class="primary-btn hidden">✓ XÁC NHẬN CẬP NHẬT NGAY</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: MULTI-DEVICE SYNC (SYNCTHING / CLOUD / LAN) -->
+  <div id="sync-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3>CROSS-NETWORK SYNC &amp; DEVICES</h3>
+          <p class="modal-sub">Đồng bộ xuyên mạng 4G/Wi-Fi bằng <strong>Syncthing</strong>, <strong>Cloud Server</strong> hoặc <strong>LAN Hub</strong></p>
+        </div>
+        <button id="sync-modal-close" class="icon-btn">✕</button>
+      </div>
+
+      <div class="modal-form">
+        <div class="seg-tabs" id="sync-mode-tabs">
+          <button type="button" class="seg-tab active" data-smode="syncthing">📁 SYNCTHING (4G/WI-FI)</button>
+          <button type="button" class="seg-tab" data-smode="cloud">☁️ CLOUD SERVER</button>
+          <button type="button" class="seg-tab" data-smode="lan">📡 LAN / TAILSCALE</button>
+        </div>
+
+        <!-- TAB 1: SYNCTHING FOLDER -->
+        <div id="sync-pane-syncthing" class="form-stack-sm">
+          <div class="form-group">
+            <label for="syncthing-dir-input">THƯ MỤC ĐỒNG BỘ SYNCTHING (HOẶC GOOGLE DRIVE / ONEDRIVE)</label>
+            <div class="feed-input-row">
+              <input type="text" id="syncthing-dir-input" placeholder="VD: C:\Users\Ginas\HabitPulseSync" />
+              <button type="button" id="btn-browse-syncthing" class="ghost-btn">CHỌN...</button>
+            </div>
+          </div>
+          <div id="syncthing-status-box" class="update-status-box">
+            Mỗi máy chỉ ghi 1 file <code>devices/&lt;device_id&gt;.json</code> riêng → không bao giờ xung đột DB! Chỉ cần share thư mục này qua Syncthing sang Android là sync xuyên mọi mạng 4G/Wi-Fi.
+          </div>
+          <div class="sync-btn-row">
+            <button type="button" id="btn-run-folder-sync" class="primary-btn">🔄 ĐỒNG BỘ THƯ MỤC NGAY</button>
+          </div>
+        </div>
+
+        <!-- TAB 2: CLOUD SERVER -->
+        <div id="sync-pane-cloud" class="form-stack-sm hidden">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="cloud-url-input">CLOUD SYNC SERVER URL</label>
+              <input type="text" id="cloud-url-input" placeholder="https://your-sync.onrender.com" />
+            </div>
+            <div class="form-group">
+              <label for="cloud-pin-input">CLOUD SYNC PIN</label>
+              <input type="text" id="cloud-pin-input" placeholder="123456" />
+            </div>
+          </div>
+          <div id="cloud-status-box" class="update-status-box">
+            Deploy thư mục <code>habit-pulse-sync-server/</code> lên Render/Railway/VPS rồi nhập chung URL &amp; PIN trên cả Windows và Android.
+          </div>
+          <div class="sync-btn-row">
+            <button type="button" id="btn-run-cloud-sync" class="primary-btn">☁️ ĐỒNG BỘ CLOUD NGAY</button>
+          </div>
+        </div>
+
+        <!-- TAB 3: LAN HUB -->
+        <div id="sync-pane-lan" class="form-stack-sm hidden">
+          <div class="update-ver-row">
+            <div class="ver-box">
+              <span class="metric-label">LAN HUB URL (CÙNG WI-FI / TAILSCALE)</span>
+              <strong id="sync-hub-url" class="timer-digits" style="font-size:1rem;">http://127.0.0.1:8765</strong>
+            </div>
+            <div class="ver-arrow">🔐</div>
+            <div class="ver-box">
+              <span class="metric-label">LAN SYNC PIN</span>
+              <strong id="sync-hub-pin" class="timer-digits" style="color:var(--accent-emerald);">000000</strong>
+            </div>
+          </div>
+          <div class="sync-btn-row">
+            <button type="button" id="btn-copy-sync-url" class="ghost-btn">📋 COPY URL</button>
+            <button type="button" id="btn-regen-pin" class="ghost-btn">🔄 ĐỔI MÃ PIN</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>CÁC THIẾT BỊ ĐÃ ĐỒNG BỘ</label>
+          <div id="sync-devices-list" class="sync-devices-list"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="sync-modal-done" class="ghost-btn">ĐÓNG</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

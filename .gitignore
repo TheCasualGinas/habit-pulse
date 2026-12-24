@@ -1,0 +1,30 @@
+# Python & Windows build artifacts
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.spec
+build/
+dist/
+release/
+*.db
+*.db-wal
+*.db-shm
+sync_data/
+
+# Android & Gradle build artifacts
+.gradle/
+android/app/build/
+android/build/
+android/release/
+android/local.properties
+*.iml
+.idea/
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# OS
+.DS_Store
+Thumbs.db

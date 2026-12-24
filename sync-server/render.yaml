@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: habit-pulse-sync
+    runtime: python
+    buildCommand: ""
+    startCommand: python app.py
+    envVars:
+      - key: SYNC_PIN
+        value: "123456"
